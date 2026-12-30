@@ -102,7 +102,9 @@ const phaseTwoPlans: Session[] = [
 
 // Phase 2 starts on this Monday. Earlier dates keep the Phase 1 plan.
 const PHASE_TWO_START = "2026-12-28";
-function plansFor(date: string) { return date >= PHASE_TWO_START ? phaseTwoPlans : plans; }
+type Phase = 1 | 2;
+function phaseFor(date: string): Phase { return date >= PHASE_TWO_START ? 2 : 1; }
+function plansFor(phase: Phase) { return phase === 2 ? phaseTwoPlans : plans; }
 // The session scheduled for a date's weekday (Sunday is rest, so it falls back to Upper).
 function sessionFor(date: string) { return date >= PHASE_TWO_START ? (["upper","upper","lower","core","push","pull","legs"][new Date(`${date}T12:00:00`).getDay()]) : "upper"; }
 const allExercises = Array.from(new Map([...plans, ...phaseTwoPlans].flatMap((plan) => plan.exercises.map((exercise) => [exercise.id, { ...exercise, session: plan.name }] as const))).values());
@@ -117,23 +119,26 @@ function shiftDate(value: string, amount: number) { const date = fromISO(value);
 function prettyDate(value: string, full = true) { return new Intl.DateTimeFormat("en-US", full ? { weekday:"long", month:"long", day:"numeric" } : { month:"short", day:"numeric" }).format(fromISO(value)); }
 function dayShortcut(value: string) { return fromISO(value).toLocaleDateString("en-US", { weekday:"short" }); }
 function blankDraft(plan: Session): Draft { return Object.fromEntries(plan.exercises.map((exercise) => [exercise.id, { weight:"", reps:"", touched:false, carried:false }])); }
-function trainingWeek(value: string) { const start = value >= PHASE_TWO_START ? PHASE_TWO_START : "2026-08-01"; const elapsed = Math.floor((fromISO(value).getTime() - fromISO(start).getTime()) / 604800000); return Math.min(3, Math.max(0, elapsed)); }
+function trainingWeek(value: string, phase: Phase) { const start = phase === 2 ? PHASE_TWO_START : "2026-08-01"; const elapsed = Math.floor((fromISO(value).getTime() - fromISO(start).getTime()) / 604800000); return Math.min(3, Math.max(0, elapsed)); }
 
 export default function Home() {
   const [view, setView] = useState<"log"|"progress">("log");
   const [selectedDate, setSelectedDate] = useState(localISO);
   const [sessionId, setSessionId] = useState(() => sessionFor(localISO()));
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [draft, setDraft] = useState<Draft>(() => blankDraft(plansFor(localISO())[0]));
+  const [draft, setDraft] = useState<Draft>(() => blankDraft(plansFor(phaseFor(localISO()))[0]));
   const [status, setStatus] = useState<"idle"|"loading"|"saving"|"saved"|"error">("loading");
   const [account, setAccount] = useState<WorkoutAccount | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [progressExercise, setProgressExercise] = useState("machine-chest-press");
   const dateInput = useRef<HTMLInputElement>(null);
-  const workoutPlans = plansFor(selectedDate);
+  // A picked phase applies to the date it was picked on; other dates follow the calendar.
+  const [phasePick, setPhasePick] = useState<{ date: string; phase: Phase } | null>(null);
+  const phase = phasePick?.date === selectedDate ? phasePick.phase : phaseFor(selectedDate);
+  const workoutPlans = plansFor(phase);
   const selectedPlan = workoutPlans.find((plan) => plan.id === sessionId) ?? workoutPlans[0];
-  const programWeek = trainingWeek(selectedDate);
+  const programWeek = trainingWeek(selectedDate, phase);
 
   useEffect(() => {
     let disposed = false;
@@ -228,7 +233,7 @@ export default function Home() {
 
       <div className="date-card"><button className="circle-button" onClick={() => setSelectedDate(shiftDate(selectedDate,-7))} aria-label="Previous week">‹</button><div className="day-strip">{week.map((day) => <button key={day.iso} className={`day ${day.iso === selectedDate ? "active" : ""}`} onClick={() => setSelectedDate(day.iso)}><span>{day.weekday}</span><strong>{day.day}</strong>{logs.some((log) => log.date === day.iso) && <i />}</button>)}</div><button className="circle-button" onClick={() => setSelectedDate(shiftDate(selectedDate,7))} aria-label="Next week">›</button><button className="calendar-button" aria-label="Choose any date" onClick={() => dateInput.current?.showPicker()}>📅<input ref={dateInput} type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} /></button></div>
 
-      <div className="section-heading"><div><p className="step">STEP 1</p><h2>Select workout</h2></div><span className="plan-pill">WEEK {programWeek + 1} · {workoutPlans.length} WORKOUTS</span></div>
+      <div className="section-heading"><div><p className="step">STEP 1</p><h2>Select workout</h2></div><div className="phase-switch" role="group" aria-label="Training phase">{([1,2] as const).map((option) => <button key={option} className={phase === option ? "active" : ""} aria-pressed={phase === option} onClick={() => { setPhasePick({ date:selectedDate, phase:option }); setStatus("idle"); }}>Phase {option}</button>)}</div><span className="plan-pill">WEEK {programWeek + 1} · {workoutPlans.length} WORKOUTS</span></div>
       <div className="missions">{workoutPlans.map((plan) => <button key={plan.id} onClick={() => selectSession(plan.id)} className={`mission ${selectedPlan.id === plan.id ? "selected" : ""}`}><span className="mission-icon"><img src={plan.icon} alt="" /></span><span><b>{plan.name}</b><small>{plan.subtitle}</small></span>{selectedPlan.id === plan.id && <i>✓</i>}</button>)}</div>
 
       <div className="section-heading workout-heading"><div><p className="step">STEP 2 · PROGRAM WEEK {programWeek + 1}</p><h2>{selectedDate === localISO() ? "Today’s quest" : `${prettyDate(selectedDate,false)} quest`}</h2></div><p className="helper">Log your best set · every field is optional</p></div>
