@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveWorkoutSession, signInWithGoogle, signOutWorkoutAccount, subscribeWorkoutAccount, subscribeWorkoutLogs, type WorkoutAccount } from "../src/firebase";
 
-type Exercise = { id: string; name: string; targets: [string,string,string,string]; icon: string; color: string; metric?: "duration" };
+type Exercise = { id: string; name: string; targets: [string,string,string,string]; icon: string; color: string; metric?: "duration"; video?: string };
 type Session = { id: string; name: string; subtitle: string; icon: string; color: string; warmup?: string; exercises: Exercise[] };
 type LogEntry = { id?: string; date: string; session: string; exerciseId: string; weight: number | null; reps: number | null };
 type Draft = Record<string, { weight: string; reps: string; touched: boolean; carried: boolean }>;
@@ -47,8 +47,65 @@ const plans: Session[] = [
   ]},
 ];
 
-const workoutPlans = plans;
-const allExercises = Array.from(new Map(workoutPlans.flatMap((plan) => plan.exercises.map((exercise) => [exercise.id, { ...exercise, session: plan.name }] as const))).values());
+const phaseTwoPlans: Session[] = [
+  { id:"upper", name:"Upper", subtitle:"Upper body", icon:"/icons/workout-upper.png", color:"coral", exercises:[
+    { id:"db-incline-press", name:"DB incline press", targets:["4 × 10","3 × 15","4 × 10","3 × 12"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=8iPEnn-ltC8" },
+    { id:"high-to-low-cable-fly", name:"High to low cable fly", targets:["3 × 10","4 × 12","3 × 12","4 × 10"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=Iwe6AmxVf7o" },
+    { id:"pec-deck-fly", name:"Pec deck machine", targets:["4 × 10","4 × 12","4 × 10","4 × 12"], icon:"🔥", color:"mint", video:"https://www.youtube.com/watch?v=eGjt4lk6g34" },
+    { id:"seated-cable-row", name:"Seated cable row", targets:["4 × 12","3 × 12","4 × 10","4 × 12"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=xQNrFHEMhI4" },
+    { id:"reverse-grip-pulldown", name:"Reverse grip pulldown", targets:["3 × 12","4 × 12","3 × 15","3 × 10"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=SNiwpA13ZLU" },
+    { id:"chest-supported-row", name:"Chest supported row", targets:["4 × 12","3 × 12","3 × 12","3 × 12"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=_FrrYQxA6kc" },
+    { id:"preacher-curl", name:"Preacher curl", targets:["4 × 10","3 × 12","3 × 12","3 × 12"], icon:"🎯", color:"mint", video:"https://www.youtube.com/watch?v=Zbs3ko8ycyg" },
+  ]},
+  { id:"lower", name:"Lower", subtitle:"Lower body", icon:"/icons/workout-lower.png", color:"yellow", warmup:"Squats · 2 × 10", exercises:[
+    { id:"pulse-squat", name:"Pulse squat", targets:["3 × 10","3 × 12","4 × 10","4 × 12"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=6Hk8ZOK4JBw" },
+    { id:"leg-press", name:"Leg press", targets:["3 × 10","3 × 12","4 × 10","4 × 12"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=JhCwsEC4cw8" },
+    { id:"bulgarian-split-squat", name:"Bulgarian split squat", targets:["3 × 10 L–R","2 × 12","3 × 10","3 × 12"], icon:"🔥", color:"mint", video:"https://www.youtube.com/watch?v=r3jzvjt-0l8" },
+    { id:"hip-thrust", name:"Hip thrust", targets:["3 × 12","3 × 15","4 × 10","4 × 12"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=Zp26q4BY5HE" },
+    { id:"hamstring-curl", name:"Hamstring curl", targets:["3 × 10","3 × 12","3 × 10","3 × 12"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=SbSNUXPRkc8" },
+    { id:"seated-calf-raise", name:"Seated calf raise", targets:["3 × 15","2 × 20","3 × 15","3 × 15"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=2Q-HQ3mnePg" },
+  ]},
+  { id:"core", name:"Core", subtitle:"Cardio & core", icon:"/icons/workout-core.svg", color:"mint", exercises:[
+    { id:"leg-raise-thrust", name:"Leg raise + thrust", targets:["3 × 10","3 × 10","3 × 10","3 × 10"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=5VbyA9P2eLc" },
+    { id:"jackknife", name:"Jackknife", targets:["3 × 10","3 × 10","3 × 10","3 × 10"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=8a8UpEABFmk" },
+    { id:"butterfly-sit-up", name:"Butterfly sit-up", targets:["3 × 10","3 × 10","3 × 10","3 × 10"], icon:"🔥", color:"mint", video:"https://www.youtube.com/results?search_query=butterfly%20sit%20ups%20how%20to" },
+    { id:"flutter-kicks", name:"Flutter kicks", targets:["3 × 10","3 × 10","3 × 10","3 × 10"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=K5wuM_gNWyw" },
+    { id:"clapping-crunch", name:"Clapping crunch", targets:["3 × 10 L–R","3 × 10 L–R","3 × 10 L–R","3 × 10 L–R"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=LUQt2wSOFNM" },
+    { id:"alt-toe-touch", name:"Alt. toe touch", targets:["3 × 5 L–R","3 × 5 L–R","3 × 5 L–R","3 × 5 L–R"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=XKW5jru5pGo" },
+    { id:"cardio", name:"Cardio, your pick", targets:["20 min","20 min","20 min","20 min"], icon:"🎯", color:"mint", metric:"duration" },
+  ]},
+  { id:"push", name:"Push", subtitle:"Push day", icon:"/icons/workout-push.png", color:"coral", warmup:"Push-ups · 2 × 6", exercises:[
+    { id:"incline-bench-press", name:"Incline bench press", targets:["3 × 10","4 × 10","4 × 12","4 × 12"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=7UB2HQg5FNY" },
+    { id:"weighted-dips", name:"Weighted dips", targets:["3 × 12","3 × 15","4 × 10","4 × 12"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=mjCANZ9s_1M" },
+    { id:"low-to-high-crossover", name:"Low to high crossover", targets:["3 × 15","3 × 15","3 × 15","4 × 15"], icon:"🔥", color:"mint", video:"https://www.youtube.com/watch?v=GfXObZv7D5c" },
+    { id:"lying-lateral-raise", name:"Lying lateral raise", targets:["3 × 10 L–R","3 × 15","4 × 10","4 × 12"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=v7WRsQDjsEc" },
+    { id:"tricep-overhead-extensions", name:"Overhead triceps", targets:["4 × 10","4 × 12","4 × 15","4 × 12"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=ns-RGsbzqok" },
+    { id:"rope-pushdown", name:"Rope pushdown", targets:["4 × 12","4 × 15","4 × 10","4 × 12"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=-xa-6cQaZKY" },
+  ]},
+  { id:"pull", name:"Pull", subtitle:"Pull day", icon:"/icons/workout-pull.png", color:"blue", exercises:[
+    { id:"deadlift", name:"Deadlift", targets:["4 × 10","4 × 12","4 × 10","4 × 12"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=1ZXobu7JvvE" },
+    { id:"t-bar-row", name:"T-bar row", targets:["3 × 10","3 × 12","4 × 10","4 × 12"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=yPis7nlbqdY" },
+    { id:"close-grip-pulldown", name:"Close grip pulldown", targets:["4 × 10","4 × 12","4 × 10","4 × 12"], icon:"🔥", color:"mint", video:"https://www.youtube.com/watch?v=gbPURTSxQLY" },
+    { id:"y-raise", name:"Y raise", targets:["3 × 10","3 × 10","3 × 12","3 × 10"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=VHeZJHEj6ic" },
+    { id:"hammer-curls", name:"Hammer curl", targets:["3 × 10","3 × 15","4 × 10","4 × 10"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=P5sXHLmXmBM" },
+    { id:"reverse-curl", name:"Reverse curl", targets:["3 × 10","3 × 15","4 × 10","4 × 12"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=EoYWMB856cA" },
+  ]},
+  { id:"legs", name:"Legs", subtitle:"Leg day", icon:"/icons/workout-lower.png", color:"yellow", exercises:[
+    { id:"hack-squat", name:"Hack squat", targets:["4 × 12","4 × 15","4 × 10","4 × 12"], icon:"🏋️", color:"coral", video:"https://www.youtube.com/watch?v=rYgNArpwE7E" },
+    { id:"romanian-deadlift", name:"Romanian deadlift", targets:["4 × 10","4 × 12","3 × 10","3 × 12"], icon:"💪", color:"blue", video:"https://www.youtube.com/watch?v=_oyxCn2iSjU" },
+    { id:"walking-lunge", name:"Walking lunge", targets:["3 × 10 L–R","4 × 10","4 × 8","4 × 10"], icon:"🔥", color:"mint", video:"https://www.youtube.com/watch?v=z8HkbeeyqZU" },
+    { id:"leg-extension", name:"Leg extension", targets:["10 reps","4 × 10","4 × 12","4 × 10"], icon:"🚣", color:"yellow", video:"https://www.youtube.com/watch?v=m0FOpMEgero" },
+    { id:"glute-kickback", name:"Glute kickback", targets:["3 × 10 L–R","3 × 15","4 × 10","4 × 12"], icon:"🦵", color:"coral", video:"https://www.youtube.com/watch?v=NLDBFtSNhqg" },
+    { id:"standing-calf-raise", name:"Standing calves", targets:["3 × 10","3 × 15","4 × 10","4 × 12"], icon:"⚡", color:"blue", video:"https://www.youtube.com/watch?v=g_E7_q1z2bo" },
+  ]},
+];
+
+// Phase 2 starts on this Monday. Earlier dates keep the Phase 1 plan.
+const PHASE_TWO_START = "2026-12-28";
+function plansFor(date: string) { return date >= PHASE_TWO_START ? phaseTwoPlans : plans; }
+// The session scheduled for a date's weekday (Sunday is rest, so it falls back to Upper).
+function sessionFor(date: string) { return date >= PHASE_TWO_START ? (["upper","upper","lower","core","push","pull","legs"][new Date(`${date}T12:00:00`).getDay()]) : "upper"; }
+const allExercises = Array.from(new Map([...plans, ...phaseTwoPlans].flatMap((plan) => plan.exercises.map((exercise) => [exercise.id, { ...exercise, session: plan.name }] as const))).values());
 const starterHistory: LogEntry[] = [
   { date:"2026-08-03",session:"upper",exerciseId:"machine-chest-press",weight:70,reps:10 }, { date:"2026-08-24",session:"upper",exerciseId:"machine-chest-press",weight:90,reps:12 },
   { date:"2026-08-06",session:"push",exerciseId:"bench-press",weight:115,reps:10 }, { date:"2026-08-27",session:"push",exerciseId:"bench-press",weight:135,reps:12 },
@@ -60,20 +117,21 @@ function shiftDate(value: string, amount: number) { const date = fromISO(value);
 function prettyDate(value: string, full = true) { return new Intl.DateTimeFormat("en-US", full ? { weekday:"long", month:"long", day:"numeric" } : { month:"short", day:"numeric" }).format(fromISO(value)); }
 function dayShortcut(value: string) { return fromISO(value).toLocaleDateString("en-US", { weekday:"short" }); }
 function blankDraft(plan: Session): Draft { return Object.fromEntries(plan.exercises.map((exercise) => [exercise.id, { weight:"", reps:"", touched:false, carried:false }])); }
-function trainingWeek(value: string) { const elapsed = Math.floor((fromISO(value).getTime() - fromISO("2026-08-01").getTime()) / 604800000); return Math.min(3, Math.max(0, elapsed)); }
+function trainingWeek(value: string) { const start = value >= PHASE_TWO_START ? PHASE_TWO_START : "2026-08-01"; const elapsed = Math.floor((fromISO(value).getTime() - fromISO(start).getTime()) / 604800000); return Math.min(3, Math.max(0, elapsed)); }
 
 export default function Home() {
   const [view, setView] = useState<"log"|"progress">("log");
   const [selectedDate, setSelectedDate] = useState(localISO);
-  const [sessionId, setSessionId] = useState("upper");
+  const [sessionId, setSessionId] = useState(() => sessionFor(localISO()));
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [draft, setDraft] = useState<Draft>(() => blankDraft(workoutPlans[0]));
+  const [draft, setDraft] = useState<Draft>(() => blankDraft(plansFor(localISO())[0]));
   const [status, setStatus] = useState<"idle"|"loading"|"saving"|"saved"|"error">("loading");
   const [account, setAccount] = useState<WorkoutAccount | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [progressExercise, setProgressExercise] = useState("machine-chest-press");
   const dateInput = useRef<HTMLInputElement>(null);
+  const workoutPlans = plansFor(selectedDate);
   const selectedPlan = workoutPlans.find((plan) => plan.id === sessionId) ?? workoutPlans[0];
   const programWeek = trainingWeek(selectedDate);
 
@@ -92,7 +150,7 @@ export default function Home() {
   useEffect(() => subscribeWorkoutAccount(setAccount), []);
 
   useEffect(() => {
-    const existing = logs.filter((entry) => entry.date === selectedDate && entry.session === sessionId);
+    const existing = logs.filter((entry) => entry.date === selectedDate && entry.session === selectedPlan.id);
     const next = blankDraft(selectedPlan);
     selectedPlan.exercises.forEach((exercise) => {
       const previous = logs
@@ -104,7 +162,7 @@ export default function Home() {
     // Reset the editable form whenever its selected date, workout, or saved history changes.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraft(next);
-  }, [selectedDate, sessionId, logs, selectedPlan]);
+  }, [selectedDate, logs, selectedPlan]);
 
   const week = useMemo(() => {
     const anchor = fromISO(selectedDate); const mondayOffset = (anchor.getDay() + 6) % 7; anchor.setDate(anchor.getDate() - mondayOffset);
@@ -147,7 +205,7 @@ export default function Home() {
     setStatus("saving");
     const entries = selectedPlan.exercises.map((exercise) => ({ exerciseId:exercise.id, weight:draft[exercise.id]?.touched && draft[exercise.id]?.weight ? Number(draft[exercise.id].weight) : null, reps:draft[exercise.id]?.touched && draft[exercise.id]?.reps ? Number(draft[exercise.id].reps) : null }));
     try {
-      await saveWorkoutSession(selectedDate, sessionId, entries);
+      await saveWorkoutSession(selectedDate, selectedPlan.id, entries);
       setStatus("saved"); window.setTimeout(() => setStatus("idle"), 2200);
     } catch { setStatus("error"); }
   }
@@ -170,17 +228,18 @@ export default function Home() {
 
       <div className="date-card"><button className="circle-button" onClick={() => setSelectedDate(shiftDate(selectedDate,-7))} aria-label="Previous week">‹</button><div className="day-strip">{week.map((day) => <button key={day.iso} className={`day ${day.iso === selectedDate ? "active" : ""}`} onClick={() => setSelectedDate(day.iso)}><span>{day.weekday}</span><strong>{day.day}</strong>{logs.some((log) => log.date === day.iso) && <i />}</button>)}</div><button className="circle-button" onClick={() => setSelectedDate(shiftDate(selectedDate,7))} aria-label="Next week">›</button><button className="calendar-button" aria-label="Choose any date" onClick={() => dateInput.current?.showPicker()}>📅<input ref={dateInput} type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} /></button></div>
 
-      <div className="section-heading"><div><p className="step">STEP 1</p><h2>Select workout</h2></div><span className="plan-pill">WEEK {programWeek + 1} · 4 WORKOUTS</span></div>
-      <div className="missions">{workoutPlans.map((plan) => <button key={plan.id} onClick={() => selectSession(plan.id)} className={`mission ${sessionId === plan.id ? "selected" : ""}`}><span className="mission-icon"><img src={plan.icon} alt="" /></span><span><b>{plan.name}</b><small>{plan.subtitle}</small></span>{sessionId === plan.id && <i>✓</i>}</button>)}</div>
+      <div className="section-heading"><div><p className="step">STEP 1</p><h2>Select workout</h2></div><span className="plan-pill">WEEK {programWeek + 1} · {workoutPlans.length} WORKOUTS</span></div>
+      <div className="missions">{workoutPlans.map((plan) => <button key={plan.id} onClick={() => selectSession(plan.id)} className={`mission ${selectedPlan.id === plan.id ? "selected" : ""}`}><span className="mission-icon"><img src={plan.icon} alt="" /></span><span><b>{plan.name}</b><small>{plan.subtitle}</small></span>{selectedPlan.id === plan.id && <i>✓</i>}</button>)}</div>
 
       <div className="section-heading workout-heading"><div><p className="step">STEP 2 · PROGRAM WEEK {programWeek + 1}</p><h2>{selectedDate === localISO() ? "Today’s quest" : `${prettyDate(selectedDate,false)} quest`}</h2></div><p className="helper">Log your best set · every field is optional</p></div>
+      {selectedPlan.warmup && <p className="session-note">Warm-up: {selectedPlan.warmup}</p>}
       <div className="exercise-list">{selectedPlan.exercises.map((exercise,index) => {
         const entry = draft[exercise.id];
         const filled = !!(entry?.touched && (entry.weight || entry.reps));
         return <article className="exercise" key={exercise.id}>
           <span className="number">{index+1}</span>
           <span className={`exercise-icon ${exercise.color}`}>{exercise.icon}</span>
-          <div className="exercise-name"><h3>{exercise.name}</h3><p>{exercise.targets[programWeek]}</p></div>
+          <div className="exercise-name"><h3>{exercise.name}</h3><p>{exercise.targets[programWeek]}</p>{exercise.video && <a className="how-to" href={exercise.video} target="_blank" rel="noreferrer" aria-label={`How to do ${exercise.name}`}>▶ How to</a>}</div>
           <label><span>{exercise.metric === "duration" ? "DURATION" : "MAX WEIGHT"}{entry?.carried && <em> LAST</em>}</span><div className={`input-shell ${entry?.carried ? "carried" : ""}`}><input inputMode="decimal" aria-label={`${exercise.name} ${exercise.metric === "duration" ? "minutes" : "max weight"}`} value={entry?.weight ?? ""} onFocus={() => markDraftTouched(exercise.id)} onChange={(event) => updateDraft(exercise.id,"weight",event.target.value)} placeholder="—"/><b>{exercise.metric === "duration" ? "min" : "lb"}</b></div></label>
           {exercise.metric !== "duration" && <label><span>REPS <em>OPTIONAL</em></span><div className="input-shell"><input inputMode="numeric" aria-label={`${exercise.name} reps`} value={entry?.reps ?? ""} onFocus={() => markDraftTouched(exercise.id)} onChange={(event) => updateDraft(exercise.id,"reps",event.target.value)} placeholder="—"/><b>reps</b></div></label>}
           <span className={`check ${filled ? "done" : ""}`}>{filled ? "✓" : ""}</span>
