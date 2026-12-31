@@ -85,7 +85,7 @@ export function Progress({ history, today, onStart }: { history: WorkoutLog[]; t
   const setsIn = new Map<string, number>();
   plans.forEach((plan) => plan.exercises.forEach((exercise) => { const target = parseTarget(exercise.targets[week]); setsIn.set(exercise.id, target.sets); add(goal, muscleOf.get(exercise.id), target.sets); }));
   const thisWeek = history.filter((log) => log.date >= monday && log.date <= today);
-  thisWeek.forEach((log) => add(done, muscleOf.get(log.exerciseId), log.setLog?.length || setsIn.get(log.exerciseId) || 1)); // older logs hold no set count, so take the plan's
+  thisWeek.forEach((log) => add(done, muscleOf.get(log.exerciseId), log.setLog ? log.setLog.length : setsIn.get(log.exerciseId) ?? 1)); // older logs hold no set count, so take the plan's
   const cardio = thisWeek.filter((log) => log.exerciseId === "cardio").reduce((sum, log) => sum + (log.weight ?? 0), 0);
 
   const workoutsIn = (start: string) => new Set(history.filter((log) => log.date >= start && log.date <= shiftDate(start, 6)).map((log) => `${log.date}-${log.session}`)).size;

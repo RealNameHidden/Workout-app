@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { parseTarget, type Exercise, type Session } from "./plans";
 import type { SetLog, WorkoutLog } from "./firebase";
+import { beep, wakeAudio } from "./sound";
 
 /** A card that can be thrown left (next) or right (back), with the rest of the deck showing behind it. */
 export function SwipeCard({ id, color, behind, onNext, onPrevious, children }: {
@@ -63,19 +64,6 @@ function clock(ms: number) { const s = Math.max(0, Math.ceil(ms / 1000)); return
 const REST_OPTIONS = [45, 60, 90, 120];
 function savedRest() { try { const value = Number(localStorage.getItem("rest")); return REST_OPTIONS.includes(value) ? value : 60; } catch { return 60; } }
 
-let audio: AudioContext | undefined;
-/** Browsers allow sound only after a tap, so the tap that starts a timer also wakes the audio. */
-function wakeAudio() { try { audio ??= new AudioContext(); void audio.resume(); } catch { /* no sound here */ } }
-function alertDone() {
-  navigator.vibrate?.([180, 90, 180]);
-  if (!audio) return;
-  [0, 0.2].forEach((delay) => {
-    const tone = audio!.createOscillator(); const volume = audio!.createGain(); const at = audio!.currentTime + delay;
-    tone.frequency.value = delay ? 1175 : 880; volume.gain.setValueAtTime(0.18, at); volume.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
-    tone.connect(volume).connect(audio!.destination); tone.start(at); tone.stop(at + 0.2);
-  });
-}
-
 type Timer = { kind: "rest" | "cardio"; startedAt: number; endsAt: number; total: number };
 function newTimer(kind: Timer["kind"], seconds: number): Timer {
   const startedAt = Date.now();
@@ -87,10 +75,14 @@ type Props = {
   lastOf: (exerciseId: string) => WorkoutLog | undefined;
   bestOf: (exerciseId: string) => number;
   onSets: (exerciseId: string, sets: SetLog[]) => void;
+  /** A weight or rep count that was picked before the first set is done. */
+  onDial: (exerciseId: string, load: SetLog) => void;
   onClose: () => void;
+  /** Where the last change is: saved, on its way, or stuck. */
+  saveText: string; saveFailed: boolean; onRetry: () => void;
 };
 
-export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onClose }: Props) {
+export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onDial, onClose, saveText, saveFailed, onRetry }: Props) {
   const { exercises } = session;
   const targets = exercises.map((exercise) => parseTarget(exercise.targets[week]));
   const setsOf = (index: number) => entryOf(exercises[index].id)?.setLog ?? [];
@@ -130,7 +122,7 @@ export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onClose }
     if (!timer) return;
     const id = window.setInterval(() => {
       if (Date.now() < timer.endsAt) { setNow(Date.now()); return; }
-      window.clearInterval(id); alertDone();
+      window.clearInterval(id); beep(); navigator.vibrate?.([180, 90, 180]);
       if (timer.kind === "cardio") finishCardio(timer); else setTimer(null);
     }, 200);
     return () => window.clearInterval(id);
@@ -159,13 +151,16 @@ export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onClose }
   }
   function adjust(index: number, change: { weight?: number; reps?: number }) {
     const load = loadOf(index);
-    setWorking((all) => ({ ...all, [exercises[index].id]: {
+    const next = {
       weight: change.weight ? Math.max(0, (load.weight ?? 0) + change.weight) || null : load.weight,
       reps: change.reps ? Math.max(1, (load.reps ?? 0) + change.reps) : load.reps,
-    } }));
+    };
+    setWorking((all) => ({ ...all, [exercises[index].id]: next }));
+    if (!setsOf(index).length) onDial(exercises[index].id, next);
   }
 
   function finishSet(index: number) {
+    wakeAudio();
     const load = loadOf(index); const id = exercises[index].id; const previousBest = bestOf(id);
     const earlier = setsOf(index);
     onSets(id, [...earlier, load]);
@@ -253,7 +248,7 @@ export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onClose }
     content = <><div className="card-top"><span className="card-icon">{open ? "🃏" : "🏆"}</span></div>
       <h2>{open ? `${total - finished} sets left` : "Deck cleared!"}</h2>
       <p className="card-target">{finished} of {total} sets{lifted > 0 ? ` · ${Math.round(lifted).toLocaleString()} lb moved` : ""}</p>
-      <p className="card-hint">{records.length ? `New best on ${records.map((item) => item.name).join(", ")}` : open ? "You can stop here. What you did is saved." : "Everything is saved."}</p>
+      <p className="card-hint">{records.length ? `New best on ${records.map((item) => item.name).join(", ")}` : saveText}</p>
       <div className="card-actions push-down">{open && <button className="round wide" onClick={() => goTo(firstOpen)}>Go back</button>}<button className="main-action" onClick={onClose}>{open ? "Stop here" : "Finish"}</button></div></>;
   }
 
@@ -267,6 +262,7 @@ export function Deck({ session, week, entryOf, lastOf, bestOf, onSets, onClose }
       onNext={timer?.kind === "cardio" || at >= FINISH ? undefined : () => goTo(timer ? at : at + 1)}
       onPrevious={timer?.kind === "cardio" || (at <= first && !timer) ? undefined : () => goTo(timer ? at : at - 1)}>{content}</SwipeCard>
     {(record || (at === FINISH && firstOpen < 0)) && <div className="confetti" aria-hidden="true">{Array.from({ length: 26 }, (_, index) => <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 7) * 70}ms` }} />)}</div>}
+    {saveFailed && <button className="save-failed" onClick={onRetry}>Not saved yet. Tap to try again.</button>}
     {record && <div className="record" role="status">New best: {record.weight} lb!</div>}
   </section>;
 }

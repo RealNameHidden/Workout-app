@@ -244,6 +244,36 @@ nav{display:flex;margin:auto}
 .compact .section-heading{margin:18px 0 10px}.compact .section-heading h2{font-size:20px}.compact .bar-chart{height:180px}
 .compact .empty{margin:10px auto;gap:7px}.compact .empty span{display:none}.compact .empty h1{font-size:25px}.compact .empty p{font-size:15px}
 
+/* Trophies */
+.save-state button{margin-left:8px;border:0;background:none;padding:4px;font-weight:700;text-decoration:underline}
+.save-failed{position:absolute;z-index:6;bottom:22px;padding:12px 20px;border:2px solid var(--ink);border-radius:99px;background:#ffd3ca;font-weight:700;font-size:15px}
+.medal{position:relative;display:grid;place-items:center;flex:0 0 auto;width:60px;height:60px;font-size:24px;line-height:1}
+.medal svg{position:absolute;inset:0}.medal>span{position:relative}
+.medal polygon{fill:var(--rim);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}.medal circle{fill:var(--face);stroke:var(--ink);stroke-width:2}
+.bronze{--rim:#c9814a;--face:#f0b98c}.silver{--rim:#aab4c4;--face:#e6ebf2}.gold{--rim:#eda91b;--face:#ffe08a}.platinum{--rim:#7fb8d8;--face:#e2f5ff}
+.medal.locked{--rim:#ddd6ca;--face:#f1ece3;color:var(--muted);font-weight:800}.medal.locked svg{opacity:.8}.medal.locked>span{filter:grayscale(1);opacity:.55}
+.trophy-popup{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:14px;background:rgba(24,22,42,.82);animation:dim .3s}
+@keyframes dim{from{opacity:0}}
+.trophy-card{width:min(400px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 24px 24px;text-align:center;border:2px solid var(--ink);border-radius:30px;background:var(--face);animation:flip .6s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes flip{from{transform:perspective(900px) rotateY(100deg) scale(.8)}}
+.trophy-card .medal{width:150px;height:150px;font-size:62px}
+.trophy-card h2{font-size:36px;font-weight:800;line-height:1;letter-spacing:-1.1px;text-wrap:balance}
+.trophy-card .main-action{width:100%;margin-top:10px;min-height:58px;font-size:20px}
+.trophy-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 30px}
+.trophy-head h1{font-size:clamp(34px,5vw,50px);font-weight:800;letter-spacing:-1.6px;line-height:1}
+.trophy-head ul{list-style:none;display:flex;gap:18px;margin:0;padding:0}.trophy-head li{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;font-weight:750;font-size:20px;line-height:1.1}
+.trophy-head li span:last-child{grid-column:1/-1;font-size:13px;font-weight:500;color:var(--muted)}.trophy-head .medal{width:28px;height:28px}
+.trophy-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.trophy-list li{display:flex;align-items:center;gap:14px;padding:12px 14px;border:2px solid var(--ink);border-radius:20px;background:var(--paper)}
+.trophy-list li.locked{border-color:var(--line)}
+.trophy-list li>div{flex:1;min-width:0}.trophy-list b{font-size:17px;font-weight:700;line-height:1.2}.trophy-list p{font-size:14px;line-height:1.3;color:var(--muted)}.trophy-list small{font-size:13px;color:var(--muted)}
+.trophy-progress{display:flex;align-items:center;gap:9px;margin-top:4px}.trophy-progress i{flex:1;height:8px;border-radius:9px;background:#ece6db;overflow:hidden}.trophy-progress b{display:block;height:100%;border-radius:9px;background:#9a8cf2}.trophy-progress small{white-space:nowrap}
+@media(max-width:650px){.nav-link{padding:12px 7px}.nav-link.active:after{inset:auto 7px 6px}.account-button.signed-in>span:last-child{display:none}.account-button.signed-in{padding:3px}}
+@media(max-width:430px){.topbar:has(.account-button:not(.signed-in)) .brand{display:none}}
+.compact .trophy-card{width:min(520px,100%);padding:12px 16px 14px;gap:clamp(4px,1.6vh,10px);border-radius:24px}.compact .trophy-card .medal{width:clamp(84px,32vh,170px);height:clamp(84px,32vh,170px);font-size:clamp(34px,13vh,70px)}
+.compact .trophy-card h2{font-size:clamp(25px,7.5vh,40px)}.compact .trophy-card .card-target{font-size:clamp(15px,4.4vh,21px)}.compact .trophy-card .main-action{min-height:clamp(46px,13vh,64px);margin-top:4px}
+.compact .trophy-head h1{font-size:30px;letter-spacing:-1px}
+
 /* Roomier covers, like the Flip8's: many pixels on a small piece of glass, so everything goes up a size */
 @media(min-width:500px) and (min-height:400px){
   .compact .nav-link{font-size:17px}.compact .deck-meta{font-size:17px}.compact .phase-switch button{font-size:15px;padding:6px 13px}
@@ -259,4 +289,4 @@ nav{display:flex;margin:auto}
   .compact .big-clock{font-size:clamp(130px,38vh,220px);letter-spacing:-6px}.compact .timer-card .card-label{font-size:20px}.compact .up-next{font-size:21px}
 }
 
-@media(prefers-reduced-motion:reduce){.card,.record{animation:none}.confetti{display:none}.main-action,.clock-bar i{transition:none}}
+@media(prefers-reduced-motion:reduce){.card,.record,.trophy-card,.trophy-popup{animation:none}.confetti{display:none}.main-action,.clock-bar i{transition:none}}

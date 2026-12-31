@@ -9,10 +9,11 @@ export type WorkoutLog = {
   exerciseId: string;
   weight: number | null;
   reps: number | null;
-  /** Each finished set, in order. Missing on logs from before set tracking. */
+  /** Each finished set, in order. Empty when only a weight was picked; missing on logs from before set tracking. */
   setLog?: SetLog[];
 };
-export type SetLog = { weight: number | null; reps: number | null };
+/** `at` is when the set was finished, in ms. Only sets logged on the day itself have it. */
+export type SetLog = { weight: number | null; reps: number | null; at?: number };
 
 const firebaseConfig = {
   apiKey: "AIzaSyDF-k6YNKDU1RkzPw6m4zHBKfhQ-lJlynk",
@@ -103,5 +104,5 @@ export async function saveWorkoutEntry(entry: WorkoutLog) {
   const { date, session, exerciseId, weight, reps, setLog } = entry;
   const reference = doc(database, "users", user.uid, "workoutLogs", `${date}_${session}_${exerciseId}`);
   if (weight === null && reps === null && !setLog?.length) await deleteDoc(reference);
-  else await setDoc(reference, { date, session, exerciseId, weight, reps, ...(setLog?.length ? { setLog } : {}) });
+  else await setDoc(reference, { date, session, exerciseId, weight, reps, ...(setLog ? { setLog } : {}) });
 }
