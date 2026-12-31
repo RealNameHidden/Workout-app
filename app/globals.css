@@ -244,4 +244,19 @@ nav{display:flex;margin:auto}
 .compact .section-heading{margin:18px 0 10px}.compact .section-heading h2{font-size:20px}.compact .bar-chart{height:180px}
 .compact .empty{margin:10px auto;gap:7px}.compact .empty span{display:none}.compact .empty h1{font-size:25px}.compact .empty p{font-size:15px}
 
+/* Roomier covers, like the Flip8's: many pixels on a small piece of glass, so everything goes up a size */
+@media(min-width:500px) and (min-height:400px){
+  .compact .nav-link{font-size:17px}.compact .deck-meta{font-size:17px}.compact .phase-switch button{font-size:15px;padding:6px 13px}
+  .compact .session-card{gap:20px}.compact .session-card img{width:clamp(120px,34vh,210px);border-radius:32px}.compact .session-card .card-label{font-size:17px}.compact .session-card h2{font-size:clamp(46px,13vh,72px)}.compact .session-card .card-target{font-size:22px}
+  .compact .card{padding:14px 18px}
+  .compact .card h2{font-size:clamp(38px,9.5vh,54px);letter-spacing:-1.4px}
+  .compact .card-target{font-size:clamp(22px,5.2vh,28px)}.compact .card-hint{font-size:clamp(16px,3.8vh,20px)}
+  .compact .card-icon{font-size:34px}.compact .set-dots i{width:18px;height:18px}.compact .card-video{height:40px;font-size:16px}.compact .card-video span{display:inline}
+  .compact .player-close,.compact .rest-setting{height:38px;font-size:16px}
+  .compact .step-button{width:58px;height:clamp(58px,13.5vh,84px);font-size:30px}
+  .compact .stepper strong{font-size:clamp(34px,8vh,44px)}.compact .stepper small{font-size:14px}
+  .compact .card-actions .main-action,.compact .card-actions .round{min-height:clamp(60px,14.5vh,84px);font-size:23px}.compact .card-actions .round.wide{font-size:19px}
+  .compact .big-clock{font-size:clamp(130px,38vh,220px);letter-spacing:-6px}.compact .timer-card .card-label{font-size:20px}.compact .up-next{font-size:21px}
+}
+
 @media(prefers-reduced-motion:reduce){.card,.record{animation:none}.confetti{display:none}.main-action,.clock-bar i{transition:none}}

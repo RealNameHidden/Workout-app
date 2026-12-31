@@ -7,8 +7,11 @@ import { fromISO, localISO, mondayOf, parseTarget, phaseFor, plansFor, scheduled
 type Entry = Pick<WorkoutLog, "weight" | "reps" | "setLog">;
 type Status = "loading" | "idle" | "saving" | "saved" | "offline" | "error";
 
-/** Flip phone cover screens: small and close to square. A normal phone is much taller than it is wide. */
-const FLIP_SCREEN = "(max-width:540px) and (max-height:600px) and (min-aspect-ratio:4/5)";
+/**
+ * Flip phone cover screens: small and close to square. A normal phone is far taller than wide, or far wider than tall on its side.
+ * A Galaxy Z Flip8 cover is about 562 × 430 with the browser bars and 562 × 621 without them.
+ */
+const FLIP_SCREEN = "(max-width:720px) and (max-height:720px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:8/5)";
 let flip = window.matchMedia(FLIP_SCREEN).matches;
 function watchFlip(changed: () => void) {
   const query = window.matchMedia(FLIP_SCREEN);
