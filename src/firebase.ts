@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { GoogleAuthProvider, getAuth, linkWithPopup, onIdTokenChanged, signInAnonymously, signInWithCredential, signInWithPopup, signOut, type AuthError, type User } from "firebase/auth";
-import { collection, doc, getFirestore, onSnapshot, writeBatch, type Unsubscribe } from "firebase/firestore";
+import { collection, deleteDoc, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, setDoc, type Unsubscribe } from "firebase/firestore";
 
 export type WorkoutLog = {
   id?: string;
@@ -9,7 +9,10 @@ export type WorkoutLog = {
   exerciseId: string;
   weight: number | null;
   reps: number | null;
+  /** Each finished set, in order. Missing on logs from before set tracking. */
+  setLog?: SetLog[];
 };
+export type SetLog = { weight: number | null; reps: number | null };
 
 const firebaseConfig = {
   apiKey: "AIzaSyDF-k6YNKDU1RkzPw6m4zHBKfhQ-lJlynk",
@@ -22,7 +25,8 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
-const database = getFirestore(firebaseApp);
+// Kept on the device, so sets logged without signal sync later.
+const database = initializeFirestore(firebaseApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 let userPromise: Promise<User> | undefined;
 
 export type WorkoutAccount = {
@@ -31,9 +35,11 @@ export type WorkoutAccount = {
   isAnonymous: boolean;
 };
 
-function getWorkoutUser() {
-  if (auth.currentUser) return Promise.resolve(auth.currentUser);
-  userPromise ??= signInAnonymously(auth).then(({ user }) => user);
+async function getWorkoutUser() {
+  // Wait for the saved sign-in first: signInAnonymously would replace a Google account that is still loading.
+  await auth.authStateReady();
+  if (auth.currentUser) return auth.currentUser;
+  userPromise ??= signInAnonymously(auth).then(({ user }) => user).catch((error) => { userPromise = undefined; throw error; });
   return userPromise;
 }
 
@@ -91,17 +97,11 @@ export async function signOutWorkoutAccount() {
   await getWorkoutUser();
 }
 
-export async function saveWorkoutSession(
-  date: string,
-  session: string,
-  entries: Array<{ exerciseId: string; weight: number | null; reps: number | null }>,
-) {
+/** Resolves once the server has it. Without signal it stays pending, but the change is already kept on the device. */
+export async function saveWorkoutEntry(entry: WorkoutLog) {
   const user = await getWorkoutUser();
-  const batch = writeBatch(database);
-  for (const entry of entries) {
-    const reference = doc(database, "users", user.uid, "workoutLogs", `${date}_${session}_${entry.exerciseId}`);
-    if (entry.weight === null && entry.reps === null) batch.delete(reference);
-    else batch.set(reference, { date, session, exerciseId:entry.exerciseId, weight:entry.weight, reps:entry.reps });
-  }
-  await batch.commit();
+  const { date, session, exerciseId, weight, reps, setLog } = entry;
+  const reference = doc(database, "users", user.uid, "workoutLogs", `${date}_${session}_${exerciseId}`);
+  if (weight === null && reps === null && !setLog?.length) await deleteDoc(reference);
+  else await setDoc(reference, { date, session, exerciseId, weight, reps, ...(setLog?.length ? { setLog } : {}) });
 }

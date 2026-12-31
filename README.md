@@ -4,13 +4,14 @@ Rep Quest is a playful, mobile-first workout log for tracking your best set and 
 
 ## What it does
 
-- Choose any date, including past dates.
-- Select an Upper, Lower, Push, or Pull workout.
-- See the exercises and target sets/reps for that session.
-- Log a maximum weight and optional reps for any exercise.
-- Start from the most recent weight you previously logged without recording skipped exercises.
-- Review exercise-by-exercise progress and personal bests.
-- Use the compact interface on phones and foldable cover screens.
+- Opens on the day's planned session, with coach's sets and reps for the current program week.
+- **Start workout** deals the session as a deck of cards: one exercise at a time, with weight and rep steppers, set tracking, a rest timer, and supersets that alternate by themselves. Swipe to skip or go back.
+- On a flip phone's cover screen the whole app becomes a card deck.
+- Shows what you lifted last time and suggests more weight when you hit the target reps.
+- Saves every change by itself. Sets logged without signal sync later.
+- Switches between Phase 1 and Phase 2, for any date.
+- Progress shows overall strength change, which lifts are going up or stuck, the next weight to try, and sets per muscle against the plan.
+- Installs to the Home Screen and opens offline.
 
 Workout data is stored in Cloud Firestore and separated by an anonymous Firebase user ID. Dates with no saved workout are treated as rest days automatically.
 
@@ -43,7 +44,10 @@ npm run lint    # Check the source code
 
 ## Project structure
 
-- `app/page.tsx` — workout logger and progress dashboard
+- `app/page.tsx` — main screen and progress
+- `src/Deck.tsx` — swipe cards and the guided workout
+- `src/Progress.tsx` — progress page
+- `src/plans.ts` — the training plans, phase dates and target parsing
 - `app/globals.css` — responsive visual design
 - `src/firebase.ts` — Firebase Authentication and Firestore persistence
 - `public/icons/` — custom workout icons
