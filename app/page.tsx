@@ -72,6 +72,7 @@ export default function Home() {
   const [status, setStatus] = useState<Status>("loading");
   const [playing, setPlaying] = useState(false);
   const [won, setWon] = useState<Trophy[]>([]);
+  const [revealed, setRevealed] = useState<Trophy[]>([]);
   const clearWon = useCallback(() => setWon([]), []);
   const [account, setAccount] = useState<WorkoutAccount | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
@@ -155,9 +156,10 @@ export default function Home() {
     const next = new Map(allLogs); if (latest) { const key = keyOf(latest.date, latest.session, latest.exerciseId); if (isEmpty(latest)) next.delete(key); else next.set(key, latest); }
     if (latest && doneIn(session, next) < setCount(session, week)) return;
     const seen = read<string[]>(SEEN, []);
-    const fresh = wonBy([...next.values()].filter(isTraining), date, session.id).filter((trophy) => !seen.includes(trophy.id));
+    const result = wonBy([...next.values()].filter(isTraining), date, session.id);
+    const fresh = result.won.filter((trophy) => !seen.includes(trophy.id));
     if (!fresh.length) return;
-    keep(SEEN, [...seen, ...fresh.map((trophy) => trophy.id)]); setWon((all) => [...all, ...fresh]);
+    keep(SEEN, [...seen, ...fresh.map((trophy) => trophy.id)]); setWon((all) => [...all, ...fresh]); setRevealed(result.revealed);
   }
   const setSets = (exerciseId: string, sets: SetLog[]) => change(exerciseId, { ...bestSet(sets), setLog: date === today ? stamp(sets, entryOf(exerciseId)?.setLog?.length ?? 0) : sets });
   const doneIn = (plan: Session, logs = allLogs) => plan.exercises.reduce((sum, exercise) => { const entry = logs.get(keyOf(date, plan.id, exercise.id)); const goal = parseTarget(exercise.targets[week]).sets; return sum + (entry?.setLog ? Math.min(goal, entry.setLog.length) : isEmpty(entry) ? 0 : goal); }, 0);
@@ -196,7 +198,7 @@ export default function Home() {
     </div>
   </header>;
 
-  const popup = won.length > 0 && <TrophyPopup trophies={won} onClose={clearWon} />;
+  const popup = won.length > 0 && <TrophyPopup trophies={won} revealed={revealed} onClose={clearWon} />;
 
   if (playing && session) return <main className={compact ? "app-shell compact" : "app-shell"}>
     <Deck key={`${date}-${session.id}`} session={session} week={week} entryOf={entryOf} lastOf={lastOf} bestOf={bestOf} onSets={setSets} onDial={(exerciseId, load) => change(exerciseId, { weight: load.weight, reps: load.reps, setLog: [] }, 700)} onClose={stopPlaying} saveText={saveText} saveFailed={status === "error"} onRetry={resend} />{popup}
@@ -223,7 +225,7 @@ export default function Home() {
 
   if (view === "progress") return <main className={compact ? "app-shell compact" : "app-shell"}>{topbar}<Progress history={history} today={today} onStart={() => setView("log")} /></main>;
 
-  if (view === "trophies") return <main className={compact ? "app-shell compact" : "app-shell"}>{topbar}<Trophies history={history} /></main>;
+  if (view === "trophies") return <main className={compact ? "app-shell compact" : "app-shell"}>{topbar}<Trophies history={history} onOpen={(day, id) => { setDate(day); setPicks((all) => ({ ...all, [day]: { session: id, phase: plansFor(phaseFor(day)).some((plan) => plan.id === id) ? undefined : phaseFor(day) === 2 ? 1 : 2 } })); setView("log"); window.scrollTo(0, 0); }} /></main>;
 
   const monday = mondayOf(date);
   const days = Array.from({ length: 7 }, (_, index) => shiftDate(monday, index));

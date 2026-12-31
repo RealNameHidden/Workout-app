@@ -11,7 +11,7 @@ Rep Quest is a playful, mobile-first workout log for tracking your best set and 
 - Saves every change by itself. Sets logged without signal sync later.
 - Switches between Phase 1 and Phase 2, for any date.
 - Progress shows overall strength change, which lifts are going up or stuck, the next weight to try, and sets per muscle against the plan.
-- Awards 30 trophies, some of them secret, and deals them out when a workout ends.
+- Has 100 trophies. Most stay face down until you win enough others; tap one to see which workout won it.
 - Installs to the Home Screen and opens offline.
 
 Workout data is stored in Cloud Firestore and separated by an anonymous Firebase user ID. Dates with no saved workout are treated as rest days automatically.
