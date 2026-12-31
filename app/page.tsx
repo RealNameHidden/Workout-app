@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Deck, SwipeCard } from "../src/Deck";
 import { Progress } from "../src/Progress";
-import { TrophyPopup, Trophies } from "../src/Trophies";
-import { wonBy, type Trophy } from "../src/trophies";
+import { TrophyPopup, Trophies } from "../src/TrophyCabinet";
+import { wonBy, type Trophy } from "../src/trophyRules";
 import { wakeAudio } from "../src/sound";
 import { saveWorkoutEntry, signInWithGoogle, signOutWorkoutAccount, subscribeWorkoutAccount, subscribeWorkoutLogs, type SetLog, type WorkoutAccount, type WorkoutLog } from "../src/firebase";
 import { fromISO, localISO, mondayOf, parseTarget, phaseFor, plansFor, scheduledSession, setCount, shiftDate, trainingWeek, type Phase, type Session } from "../src/plans";

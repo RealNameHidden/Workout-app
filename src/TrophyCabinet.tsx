@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WorkoutLog } from "./firebase";
 import { chime } from "./sound";
-import { cabinet, longDate, type CabinetItem, type Tier, type Trophy } from "./trophies";
+import { cabinet, longDate, type CabinetItem, type Tier, type Trophy } from "./trophyRules";
 
 const TIERS: Tier[] = ["platinum", "gold", "silver", "bronze"];
 const TIER_NAME: Record<Tier, string> = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum" };

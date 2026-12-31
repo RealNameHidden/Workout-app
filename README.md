@@ -48,7 +48,7 @@ npm run lint    # Check the source code
 - `app/page.tsx` — main screen and progress
 - `src/Deck.tsx` — swipe cards and the guided workout
 - `src/Progress.tsx` — progress page
-- `src/trophies.ts`, `src/Trophies.tsx` — trophy rules, cabinet and pop-up
+- `src/trophyRules.ts`, `src/TrophyCabinet.tsx` — trophy rules, cabinet and pop-up
 - `src/plans.ts` — the training plans, phase dates and target parsing
 - `app/globals.css` — responsive visual design
 - `src/firebase.ts` — Firebase Authentication and Firestore persistence
